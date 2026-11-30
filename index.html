@@ -216,7 +216,7 @@ small.note{color:var(--ink2);font-size:13px;line-height:1.5}
       <li>Look straight ahead and double-tap the screen to set "forward".</li>
       <li>Hold your hand up in front of you, about an arm's length away, so the camera can see it. A white dot follows your hand.</li>
     </ol>
-    <small class="note"><b>Pinch</b> (thumb to index finger) to tap whatever the dot is on. <b>Pinch and hold</b> on a window's bar, or on empty glass, and move your hand to drag the window. Pinch and drag on a web page to scroll it. When no hand is visible, a ring in the middle of your view selects things you look at for about a second. The headset's trigger button and Bluetooth controllers also work. The default is the two-picture split view. If it makes you dizzy, tap <b>Single view</b> at the bottom of the screen, or turn Split view off in Settings. If you feel dizzy or unwell, take the phone out of the headset and stop. If the two halves don't line up with your lenses, change <b>Eye spacing</b>, <b>Inner edge mask</b> or <b>Vertical offset</b> in Settings.</small>
+    <small class="note"><b>Pinch</b> (thumb to index finger) to tap whatever the dot is on. <b>Pinch and hold</b> on a window's bar, or on empty glass, and move your hand to drag the window. Pinch and drag on a web page to scroll it. When no hand is visible, a ring in the middle of your view selects things you look at for about a second. The headset's trigger button and Bluetooth controllers also work. The default is one shared picture. To see the two-picture view, tap <b>Split view</b> at the bottom of the screen, or turn it on in Settings. If you feel dizzy or unwell, take the phone out of the headset and stop. If the two halves don't line up with your lenses, change <b>Eye spacing</b>, <b>Inner edge mask</b> or <b>Vertical offset</b> in Settings.</small>
   </section>
 </main>
 
@@ -235,10 +235,10 @@ const DEG = Math.PI / 180;
 
 /* ---------------- Settings ---------------- */
 // lens: eye spacing (px, IPD); dist: screen distance; ui: window size; vOff: vertical offset (px); mask: inner-edge mask (% of each half kept)
-const DEF = { scr: 1, depth: 4, lens: 14, fov: 70, zoom: 1.0, ui: 1.0, dist: 1.9, vOff: 0, mask: 88, dwell: 1100, blur: true, hand: true, mode: "pass", mono: false };
+const DEF = { scr: 1, depth: 3, lens: 0, fov: 70, zoom: 1.0, ui: 1.0, dist: 1.9, vOff: 0, mask: 88, dwell: 1100, blur: true, hand: true, mode: "pass", mono: true };
 let S = { ...DEF };
-try { Object.assign(S, JSON.parse(localStorage.getItem("glassvr6") || "{}")); } catch (e) {}
-const save = () => { try { localStorage.setItem("glassvr6", JSON.stringify(S)); } catch (e) {} };
+try { Object.assign(S, JSON.parse(localStorage.getItem("glassvr7") || "{}")); } catch (e) {}
+const save = () => { try { localStorage.setItem("glassvr7", JSON.stringify(S)); } catch (e) {} };
 
 /* ---------------- Math ---------------- */
 const qMul = (a, b) => [
@@ -997,7 +997,7 @@ function frame(now) {
     retics[i].style.transform = `translateX(${sh}px)`;
     curs[i].style.transform = `translate(${(sh + PT.dx).toFixed(1)}px,${PT.dy.toFixed(1)}px)`;
     curs[i].classList.toggle("pinch", !!PT.press);
-    cams[i].style.transform = `translate(calc(-50% + ${sh}px),-50%) scale(${Math.max(S.zoom, 1.12)})`;
+    cams[i].style.transform = `translate(-50%,-50%) scale(${Math.max(S.zoom, 1.12)})`;
   });
   if (S.mode === "env") {
     const f = fwd(curR), pitch = Math.asin(clamp(f[1], -1, 1));
