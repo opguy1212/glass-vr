@@ -45,9 +45,11 @@ small.note{color:var(--ink2);font-size:13px;line-height:1.5}
 /* ---------- VR view ---------- */
 #vr{position:fixed;inset:0;display:none;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 #vr.on{display:flex}
-.eye{position:relative;flex:1 1 50%;height:100%;overflow:hidden;contain:strict;
-  -webkit-mask-image:radial-gradient(ellipse var(--mx,39%) 75% at 50% 50%,#000 72%,transparent 100%);
-  mask-image:radial-gradient(ellipse var(--mx,39%) 75% at 50% 50%,#000 72%,transparent 100%)}
+.eye{position:relative;flex:1 1 50%;height:100%;overflow:hidden;contain:strict}
+/* fade only the inner edge of each half, so the other eye never sees it; the camera stays full-bleed */
+.eye.l{-webkit-mask-image:linear-gradient(to right,#000 var(--mx,88%),transparent 100%);mask-image:linear-gradient(to right,#000 var(--mx,88%),transparent 100%)}
+.eye.r{-webkit-mask-image:linear-gradient(to left,#000 var(--mx,88%),transparent 100%);mask-image:linear-gradient(to left,#000 var(--mx,88%),transparent 100%)}
+#vr.mono .eye{-webkit-mask-image:none;mask-image:none}
 #vr.mono .eye.r{display:none}
 #vr.mono .eye.l{flex-basis:100%}
 .eye + .eye{border-left:2px solid #000}
@@ -129,6 +131,20 @@ small.note{color:var(--ink2);font-size:13px;line-height:1.5}
 .bar{height:4px;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden;flex:1;min-width:60px}
 .bar i{display:block;height:100%;width:0;background:#fff}
 
+/* youtube + chess */
+.page.yt{height:200px;background:#000}
+.page.yt iframe{height:100%;width:100%;pointer-events:none;border:0}
+.chb{display:grid;grid-template-columns:repeat(8,26px);grid-template-rows:repeat(8,26px);border-radius:10px;overflow:hidden;align-self:center;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
+.cs{width:26px;height:26px;display:grid;place-items:center;position:relative;cursor:pointer}
+.cs.l{background:#e9dcc4}.cs.d{background:#6f8aa6}
+.cs.lm{background-image:linear-gradient(rgba(255,214,10,.40),rgba(255,214,10,.40))}
+.cs.s{box-shadow:inset 0 0 0 2px #ffd60a}
+.cs.t::after{content:"";position:absolute;width:8px;height:8px;border-radius:50%;background:rgba(10,132,255,.95);pointer-events:none}
+.cs[data-hover]{box-shadow:inset 0 0 0 2px #fff}
+.pc{font-size:21px;line-height:1;pointer-events:none}
+.pc.w{color:#fff;text-shadow:0 0 2px #000,0 1px 2px #000}
+.pc.b{color:#111;text-shadow:0 0 1px #fff}
+
 /* browser */
 .addr{display:flex;align-items:center;gap:6px}
 .url{flex:1;min-width:0;height:30px;border-radius:999px;background:rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center;padding:0 12px;font-size:12px;color:var(--ink2);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -196,7 +212,7 @@ small.note{color:var(--ink2);font-size:13px;line-height:1.5}
       <li>Look straight ahead and double-tap the screen to set "forward".</li>
       <li>Hold your hand up in front of you, about an arm's length away, so the camera can see it. A white dot follows your hand.</li>
     </ol>
-    <small class="note"><b>Pinch</b> (thumb to index finger) to tap whatever the dot is on. <b>Pinch and hold</b> on a window's bar, or on empty glass, and move your hand to drag the window. Pinch and drag on a web page to scroll it. When no hand is visible, a ring in the middle of your view selects things you look at for about a second. The headset's trigger button and Bluetooth controllers also work. If the two halves don't line up with your lenses, change <b>Eye spacing</b>, <b>Lens circle</b> or <b>Vertical offset</b> in Settings.</small>
+    <small class="note"><b>Pinch</b> (thumb to index finger) to tap whatever the dot is on. <b>Pinch and hold</b> on a window's bar, or on empty glass, and move your hand to drag the window. Pinch and drag on a web page to scroll it. When no hand is visible, a ring in the middle of your view selects things you look at for about a second. The headset's trigger button and Bluetooth controllers also work. The default is one shared picture for both eyes. To use the two-picture split view, turn on <b>Split view</b> in Settings. If you feel dizzy or unwell, take the phone out of the headset and stop. If the two halves don't line up with your lenses, change <b>Eye spacing</b>, <b>Inner edge mask</b> or <b>Vertical offset</b> in Settings.</small>
   </section>
 </main>
 
@@ -214,11 +230,11 @@ const $$ = s => [...document.querySelectorAll(s)];
 const DEG = Math.PI / 180;
 
 /* ---------------- Settings ---------------- */
-// lens: eye spacing (px, IPD); dist: screen distance; ui: window size; vOff: vertical offset (px); mask: lens circle (% of each half)
-const DEF = { scr: 1, depth: 4, lens: 14, fov: 70, zoom: 1.0, ui: 1.1, dist: 1.5, vOff: 0, mask: 78, dwell: 1100, blur: true, hand: true, mode: "pass", mono: false };
+// lens: eye spacing (px, IPD); dist: screen distance; ui: window size; vOff: vertical offset (px); mask: inner-edge mask (% of each half kept)
+const DEF = { scr: 1, depth: 4, lens: 14, fov: 70, zoom: 1.0, ui: 1.0, dist: 1.9, vOff: 0, mask: 88, dwell: 1100, blur: true, hand: true, mode: "pass", mono: true };
 let S = { ...DEF };
-try { Object.assign(S, JSON.parse(localStorage.getItem("glassvr3") || "{}")); } catch (e) {}
-const save = () => { try { localStorage.setItem("glassvr3", JSON.stringify(S)); } catch (e) {} };
+try { Object.assign(S, JSON.parse(localStorage.getItem("glassvr5") || "{}")); } catch (e) {}
+const save = () => { try { localStorage.setItem("glassvr5", JSON.stringify(S)); } catch (e) {} };
 
 /* ---------------- Math ---------------- */
 const qMul = (a, b) => [
@@ -334,9 +350,13 @@ const ICONS = {
   exit: '<svg viewBox="0 0 24 24"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></svg>',
   home: '<svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18" cy="12" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="12" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>',
 };
+ICONS.youtube = '<svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="M10 9.5v5l4.5-2.5z"/></svg>';
+ICONS.chess = '<svg viewBox="0 0 24 24"><circle cx="12" cy="7" r="3"/><path d="M9 11h6l1 6H8zM7 19h10"/></svg>';
 const APPS = [
   { id: "screen", name: "Screen", bg: "linear-gradient(#6aa0ff,#3550d8)" },
   { id: "browser", name: "Browser", bg: "linear-gradient(#5fd3ff,#1f7fe0)" },
+  { id: "youtube", name: "YouTube", bg: "linear-gradient(#ff5a5a,#b80f0f)" },
+  { id: "chess", name: "Chess", bg: "linear-gradient(#8fa3b8,#3c4a5c)" },
   { id: "clock", name: "Clock", bg: "linear-gradient(#3a3a40,#121214)" },
   { id: "weather", name: "Weather", bg: "linear-gradient(#5cb8ff,#2a6fdb)" },
   { id: "timer", name: "Timer", bg: "linear-gradient(#ffcc4d,#f08a24)" },
@@ -346,7 +366,7 @@ const APPS = [
   { id: "settings", name: "Settings", bg: "linear-gradient(#a3acbd,#5c6678)" },
   { id: "exit", name: "Exit VR", bg: "linear-gradient(#ff7b8a,#c53a55)" },
 ];
-const WINDOW_APPS = ["screen", "browser", "clock", "weather", "timer", "calc", "settings"];
+const WINDOW_APPS = ["screen", "browser", "youtube", "chess", "clock", "weather", "timer", "calc", "settings"];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const wbar = id => `<div class="wbar"><div class="wclose" data-act="close:${id}">✕</div><div class="wgrab" data-act="grab:${id}"></div></div>`;
 
@@ -367,11 +387,164 @@ let timerEnd = 0, timerRang = true;
 // Calculator
 const C = { show: "0", acc: null, op: null, fresh: true };
 
+/* ---------------- YouTube and Chess ---------------- */
+const Y = { id: "", text: "", typing: false, caps: false };
+const KB = { target: "br" }; // which app the on-screen keyboard types into
+function ytParse(t) {
+  t = (t || "").trim();
+  const m = t.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/);
+  if (m) return m[1];
+  return /^[A-Za-z0-9_-]{11}$/.test(t) ? t : "";
+}
+function ytKbHTML() {
+  const rows = ["qwertyuiop", "asdfghjkl", "zxcvbnm", "1234567890", "/.-_?=&"];
+  const key = k => `<div class="key" data-act="kb:${k}">${Y.caps && /[a-z]/.test(k) ? k.toUpperCase() : k}</div>`;
+  return `<div class="kb">${rows.map(r => `<div class="kr">${[...r].map(key).join("")}</div>`).join("")}
+    <div class="kr"><div class="key w" data-act="kb:shift">${Y.caps ? "ABC" : "abc"}</div><div class="key w" style="width:110px" data-act="kb:space">space</div><div class="key w" data-act="kb:del">⌫</div><div class="key w" style="background:rgba(10,132,255,.8)" data-act="kb:go">Go</div></div></div>`;
+}
+function ytRender() {
+  const pl = Y.id
+    ? `<iframe class="yt-frame" src="https://www.youtube-nocookie.com/embed/${esc(Y.id)}?enablejsapi=1&playsinline=1&rel=0" allow="encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>`
+    : `<div class="ph"><b>YouTube</b><span class="sub">Paste a YouTube link or video ID. Videos that turn off embedding won't play here. Use Open in Chrome for those.</span></div>`;
+  const field = `<div class="url typing yt-field" data-act="yt:noop">${esc(Y.text || "Paste a YouTube link or ID")}</div>`;
+  const ctl = (Y.id ? `<span class="chip" data-act="yt:play">Play</span><span class="chip" data-act="yt:pause">Pause</span><span class="chip" data-act="yt:out">Open in Chrome</span><span class="chip" data-act="yt:clear">Close video</span>` : "") +
+    `<span class="chip" data-act="yt:paste">${Y.id ? "New link" : "Paste link"}</span>`;
+  return `<div class="ptitle">YouTube</div><div class="page yt">${pl}</div>
+    ${Y.typing ? `<div class="addr">${field}</div>${ytKbHTML()}` : `<div class="ctl">${ctl}</div>`}
+    ${wbar("youtube")}`;
+}
+function ytHook(p) {
+  // the right-eye copy is silent so the sound isn't doubled
+  const f = p.els[1] && p.els[1].querySelector(".yt-frame");
+  if (f) f.addEventListener("load", () => ytPost(f, "mute"));
+}
+function ytPost(f, func) { try { f.contentWindow.postMessage(JSON.stringify({ event: "command", func, args: [] }), "*"); } catch (e) {} }
+function ytCmd(func) { document.querySelectorAll(".yt-frame").forEach(f => ytPost(f, func)); }
+function ytKey(v) {
+  if (v === "go") {
+    const id = ytParse(Y.text);
+    if (id) { Y.id = id; Y.text = ""; Y.typing = false; refresh("youtube"); }
+    else toast("That doesn't look like a YouTube link");
+    return;
+  }
+  if (v === "shift") { Y.caps = !Y.caps; refresh("youtube"); return; }
+  Y.text = v === "del" ? Y.text.slice(0, -1) : v === "space" ? Y.text + " " : Y.text + (Y.caps && v.length === 1 ? v.toUpperCase() : v);
+  setText(".yt-field", Y.text || "Paste a YouTube link or ID");
+}
+function ytAct(v) {
+  if (v === "paste") { Y.typing = true; Y.text = ""; KB.target = "yt"; refresh("youtube"); }
+  else if (v === "play") ytCmd("playVideo");
+  else if (v === "pause") ytCmd("pauseVideo");
+  else if (v === "clear") { Y.id = ""; Y.typing = false; refresh("youtube"); }
+  else if (v === "out") {
+    if (!Y.id) toast("Paste a link first");
+    else if (realTap()) window.open("https://www.youtube.com/watch?v=" + Y.id, "_blank", "noopener");
+    else toast("Tap the headset trigger to open in Chrome");
+  }
+}
+
+/* chess: standard moves, check and checkmate; promotion is to queen; no castling or en passant */
+const CH = { b: [], turn: "w", sel: null, moves: [], last: null };
+const CHG = { K: "♚", Q: "♛", R: "♜", B: "♝", N: "♞", P: "♟" };
+const CH_DIRS = { R: [[1,0],[-1,0],[0,1],[0,-1]], B: [[1,1],[1,-1],[-1,1],[-1,-1]],
+  N: [[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]],
+  K: [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]] };
+CH_DIRS.Q = [...CH_DIRS.R, ...CH_DIRS.B];
+function chInit() {
+  const back = ["R", "N", "B", "Q", "K", "B", "N", "R"];
+  CH.b = Array.from({ length: 8 }, () => Array(8).fill(null));
+  for (let c = 0; c < 8; c++) { CH.b[0][c] = "b" + back[c]; CH.b[1][c] = "bP"; CH.b[6][c] = "wP"; CH.b[7][c] = "w" + back[c]; }
+  CH.turn = "w"; CH.sel = null; CH.moves = []; CH.last = null;
+}
+chInit();
+const chIn = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
+function chPseudo(b, r, c) {
+  const p = b[r][c]; if (!p) return [];
+  const col = p[0], t = p[1], out = [];
+  if (t === "P") {
+    const d = col === "w" ? -1 : 1, start = col === "w" ? 6 : 1;
+    if (chIn(r + d, c) && !b[r + d][c]) { out.push([r + d, c]); if (r === start && !b[r + 2 * d][c]) out.push([r + 2 * d, c]); }
+    for (const dc of [-1, 1]) if (chIn(r + d, c + dc) && b[r + d][c + dc] && b[r + d][c + dc][0] !== col) out.push([r + d, c + dc]);
+    return out;
+  }
+  const slide = t === "R" || t === "B" || t === "Q";
+  for (const [dr, dc] of CH_DIRS[t]) {
+    let rr = r + dr, cc = c + dc;
+    while (chIn(rr, cc)) {
+      const q = b[rr][cc];
+      if (!q || q[0] !== col) out.push([rr, cc]);
+      if (q || !slide) break;
+      rr += dr; cc += dc;
+    }
+  }
+  return out;
+}
+function chAttacked(b, r, c, by) {
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
+    const p = b[i][j]; if (!p || p[0] !== by) continue;
+    if (p[1] === "P") { if (i + (by === "w" ? -1 : 1) === r && Math.abs(j - c) === 1) return true; }
+    else if (chPseudo(b, i, j).some(([x, y]) => x === r && y === c)) return true;
+  }
+  return false;
+}
+function chInCheck(b, col) {
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if (b[i][j] === col + "K") return chAttacked(b, i, j, col === "w" ? "b" : "w");
+  return false;
+}
+function chLegal(b, r, c) {
+  const p = b[r][c]; if (!p) return [];
+  return chPseudo(b, r, c).filter(([tr, tc]) => {
+    const nb = b.map(row => row.slice());
+    nb[tr][tc] = p; nb[r][c] = null;
+    return !chInCheck(nb, p[0]);
+  });
+}
+function chAllLegal(col) {
+  const out = [];
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) if (CH.b[i][j] && CH.b[i][j][0] === col) chLegal(CH.b, i, j).forEach(m => out.push([i, j, m[0], m[1]]));
+  return out;
+}
+function chState() {
+  const col = CH.turn, chk = chInCheck(CH.b, col);
+  if (chAllLegal(col).length === 0) return { over: true, text: chk ? `Checkmate. ${col === "w" ? "Black" : "White"} wins` : "Stalemate. Draw" };
+  return { over: false, text: `${col === "w" ? "White" : "Black"} to move${chk ? " · check" : ""}` };
+}
+function chSelect(r, c) {
+  if (chState().over) return;
+  if (CH.sel && CH.moves.some(m => m[0] === r && m[1] === c)) { chMove(CH.sel[0], CH.sel[1], r, c); return; }
+  const p = CH.b[r][c];
+  if (p && p[0] === CH.turn) { CH.sel = [r, c]; CH.moves = chLegal(CH.b, r, c); }
+  else { CH.sel = null; CH.moves = []; }
+  refresh("chess");
+}
+function chMove(sr, sc, r, c) {
+  const p = CH.b[sr][sc];
+  CH.b[r][c] = p; CH.b[sr][sc] = null;
+  if (p[1] === "P" && (r === 0 || r === 7)) CH.b[r][c] = p[0] + "Q";
+  CH.last = [sr, sc, r, c]; CH.turn = CH.turn === "w" ? "b" : "w";
+  CH.sel = null; CH.moves = [];
+  refresh("chess");
+}
+function chRender() {
+  const st = chState();
+  let g = "";
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const p = CH.b[r][c], dark = (r + c) % 2 === 1;
+    const isSel = CH.sel && CH.sel[0] === r && CH.sel[1] === c;
+    const isT = CH.moves.some(m => m[0] === r && m[1] === c);
+    const isLast = CH.last && ((CH.last[0] === r && CH.last[1] === c) || (CH.last[2] === r && CH.last[3] === c));
+    g += `<div class="cs ${dark ? "d" : "l"}${isSel ? " s" : ""}${isLast ? " lm" : ""}${isT ? " t" : ""}" data-act="chs:${r}:${c}">${p ? `<span class="pc ${p[0]}">${CHG[p[1]]}</span>` : ""}</div>`;
+  }
+  return `<div class="ptitle">Chess</div><div class="sub">${esc(st.text)}</div>
+    <div class="chb">${g}</div>
+    <div class="ctl"><span class="chip" data-act="ch:reset">New game</span></div>${wbar("chess")}`;
+}
+
 const RENDER = {
   home: () => `<div class="apps">${APPS.map(a => `<div class="app" data-act="app:${a.id}"><div class="ico" style="background:${a.bg}">${ICONS[a.id]}</div><span>${a.name}</span></div>`).join("")}</div>`,
   taskbar: () => {
     const open = WINDOW_APPS.filter(id => panels.has(id));
-    const pinned = ["screen", "browser"];
+    const pinned = ["screen", "browser", "youtube", "chess"];
     const list = [...new Set([...pinned, ...open])];
     return `<div class="tb${panels.has("home") ? " open" : ""}" data-act="app:home">${ICONS.home}</div><div class="tsep"></div>` +
       list.map(id => `<div class="tb${panels.has(id) ? " open" : ""}${ACTIVE === id ? " act" : ""}" data-act="task:${id}">${ICONS[id]}</div>`).join("") +
@@ -388,6 +561,8 @@ const RENDER = {
       `<div class="ctl"><span class="chip" data-act="br:up">Scroll up</span><span class="chip" data-act="br:down">Scroll down</span>${B.url ? `<span class="chip" data-act="br:home">Bookmarks</span>` : ""}</div>`}
     ${wbar("browser")}`;
   },
+  youtube: () => ytRender(),
+  chess: () => chRender(),
   clock: () => `<div class="sub js-date"></div><div class="big js-time">--:--</div>${wbar("clock")}`,
   weather: () => `<div class="ptitle">Weather</div><div>${W.html}</div>${wbar("weather")}`,
   timer: () => `<div class="ptitle">Timer</div><div class="big js-timer">${fmtT(timerLeft())}</div>
@@ -400,7 +575,7 @@ const RENDER = {
     return `<div class="ptitle">Settings</div>
       ${tg("hand","Hand control (camera)",S.hand)}
       ${r("lens","Eye spacing (IPD)",(S.lens>0?"+":"")+S.lens)}
-      ${r("mask","Lens circle",S.mask+"%")}
+      ${r("mask","Inner edge mask",S.mask+"%")}
       ${r("dist","Screen distance",S.dist.toFixed(1)+"×")}
       ${r("vOff","Vertical offset",(S.vOff>0?"+":"")+S.vOff)}
       ${r("scr","Screen size",Math.round(S.scr*100)+"%")}
@@ -410,11 +585,11 @@ const RENDER = {
       ${r("zoom","Camera zoom",S.zoom.toFixed(2)+"×")}
       ${r("dwell","Look to select",(S.dwell/1000).toFixed(1)+" s")}
       ${tg("blur","Frosted glass (slower)",S.blur)}
-      ${tg("mono","Single view (no headset)",S.mono)}
+      <div class="srow"><span class="lab">Split view (two pictures, for the headset)</span><span class="chip ${!S.mono ? "on-chip" : ""}" data-act="tog:mono">${!S.mono ? "On" : "Off"}</span></div>
       <div class="sub js-sens"></div>${wbar("settings")}`;
   },
 };
-const SIZE = { screen: 300, browser: 320, home: 330, clock: 150, weather: 200, timer: 220, calc: 200, settings: 250 };
+const SIZE = { screen: 300, browser: 320, youtube: 320, chess: 250, home: 330, clock: 150, weather: 200, timer: 220, calc: 200, settings: 250 };
 
 /* ---------------- Panels ---------------- */
 const eyes = $$(".eye .inner");
@@ -452,6 +627,7 @@ function refresh(id) {
   const h = RENDER[id]();
   p.els.forEach(e => { e.innerHTML = h; const w = (SIZE[id] || 0) * (id === "screen" ? S.scr : 1); if (w) e.style.width = w + "px"; });
   if (id === "screen" && V.url) p.els.forEach((e, i) => e.querySelector(".js-scr").appendChild(V.el[i]));
+  if (id === "youtube") ytHook(p);
   if (id === "browser" && B.url) {
     if (B.ifr.length !== 2) B.ifr = [0, 1].map(() => { const f = document.createElement("iframe"); f.setAttribute("referrerpolicy", "no-referrer"); f.setAttribute("sandbox", "allow-scripts allow-same-origin allow-popups"); f.src = B.url; return f; });
     p.els.forEach((e, i) => e.querySelector(".js-page").appendChild(B.ifr[i]));
@@ -579,6 +755,9 @@ function act(a) {
   else if (k === "grab") { G.grab = v; G.still = performance.now(); G.lastGaze = gazeAngles(); toast("Turn your head to move it. Hold still or tap to drop."); }
   else if (k === "wx") loadWeather();
   else if (k === "timer") { const m = +v; timerEnd = m ? Date.now() + m * 60000 : 0; timerRang = !m; refresh("timer"); if (m) { try { actx = actx || new AudioContext(); actx.resume(); } catch (e) {} } }
+  else if (k === "chs") chSelect(+v, +w);
+  else if (k === "ch") { if (v === "reset") { chInit(); refresh("chess"); } }
+  else if (k === "yt") ytAct(v);
   else if (k === "calc") calcKey(v);
   else if (k === "scr") {
     if (v === "pick") { if (realTap()) $("#pick").click(); else toast("Tap the headset trigger to open your videos"); }
@@ -589,7 +768,7 @@ function act(a) {
   }
   else if (k === "br") {
     if (v === "mark") brGo(MARKS[+w].url);
-    else if (v === "type") { B.typing = !B.typing; B.text = ""; refresh("browser"); }
+    else if (v === "type") { B.typing = !B.typing; B.text = ""; KB.target = "br"; refresh("browser"); }
     else if (v === "back") { if (B.hist.length) { B.url = B.hist.pop(); B.scroll = 0; B.ifr = []; refresh("browser"); } }
     else if (v === "reload") { if (B.url) { B.ifr = []; refresh("browser"); } }
     else if (v === "home") { if (B.url) B.hist.push(B.url); B.url = ""; B.ifr = []; refresh("browser"); }
@@ -602,6 +781,7 @@ function act(a) {
     }
   }
   else if (k === "kb") {
+    if (KB.target === "yt") { ytKey(v); return; }
     if (v === "go") { const u = resolveInput(B.text); if (u) brGo(u); else { B.typing = false; refresh("browser"); } return; }
     B.text = v === "del" ? B.text.slice(0, -1) : v === "space" ? B.text + " " : B.text + v;
     setText(".url.typing", B.text || "Type a site or search");
@@ -857,8 +1037,7 @@ setInterval(() => tick(false), 250);
 
 /* ---------------- Mode / toast ---------------- */
 function applyMode() {
-  // lens circle: each eye only shows the middle of its half, so the inner edge never leaks into the other eye
-  vrEl.style.setProperty("--mx", (S.mono ? 75 : S.mask / 2) + "%");
+  vrEl.style.setProperty("--mx", S.mask + "%");
   vrEl.classList.toggle("noblur", !S.blur);
   vrEl.classList.toggle("mono", !!S.mono);
   vrEl.classList.toggle("dim", S.mode === "dim");
@@ -874,8 +1053,7 @@ async function goFull() {
   try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); } catch (e) {}
   try { if (!wakeLock && navigator.wakeLock) { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => wakeLock = null); } } catch (e) {}
 }
-async function enterVR(mono) {
-  S.mono = mono; save();
+async function enterVR() {
   goFull();
   askMotionPermission();
   $("#start").style.display = "none";
@@ -900,8 +1078,8 @@ function exitVR() {
   try { wakeLock && wakeLock.release(); } catch (e) {}
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && vrEl.classList.contains("on")) goFull(); });
-$("#enter").addEventListener("click", () => enterVR(false));
-$("#preview").addEventListener("click", () => enterVR(true));
+$("#enter").addEventListener("click", () => enterVR());
+$("#preview").addEventListener("click", () => enterVR());
 window.__glassvr = { T, S, PT, H, panels, act, launch, pressStart, pressEnd, hitAt, B }; // for debugging
 })();
 </script>
