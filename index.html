@@ -131,6 +131,10 @@ small.note{color:var(--ink2);font-size:13px;line-height:1.5}
 .bar{height:4px;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden;flex:1;min-width:60px}
 .bar i{display:block;height:100%;width:0;background:#fff}
 
+/* one-tap view switch */
+.sv{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);z-index:20;padding:13px 20px;border-radius:999px;background:rgba(255,255,255,.94);color:#111;font:700 16px var(--font);box-shadow:0 4px 16px rgba(0,0,0,.4);cursor:pointer;white-space:nowrap}
+.sv[data-hover]{background:#fff;scale:1.06}
+
 /* youtube + chess */
 .page.yt{height:200px;background:#000}
 .page.yt iframe{height:100%;width:100%;pointer-events:none;border:0}
@@ -212,14 +216,14 @@ small.note{color:var(--ink2);font-size:13px;line-height:1.5}
       <li>Look straight ahead and double-tap the screen to set "forward".</li>
       <li>Hold your hand up in front of you, about an arm's length away, so the camera can see it. A white dot follows your hand.</li>
     </ol>
-    <small class="note"><b>Pinch</b> (thumb to index finger) to tap whatever the dot is on. <b>Pinch and hold</b> on a window's bar, or on empty glass, and move your hand to drag the window. Pinch and drag on a web page to scroll it. When no hand is visible, a ring in the middle of your view selects things you look at for about a second. The headset's trigger button and Bluetooth controllers also work. The default is one shared picture for both eyes. To use the two-picture split view, turn on <b>Split view</b> in Settings. If you feel dizzy or unwell, take the phone out of the headset and stop. If the two halves don't line up with your lenses, change <b>Eye spacing</b>, <b>Inner edge mask</b> or <b>Vertical offset</b> in Settings.</small>
+    <small class="note"><b>Pinch</b> (thumb to index finger) to tap whatever the dot is on. <b>Pinch and hold</b> on a window's bar, or on empty glass, and move your hand to drag the window. Pinch and drag on a web page to scroll it. When no hand is visible, a ring in the middle of your view selects things you look at for about a second. The headset's trigger button and Bluetooth controllers also work. The default is the two-picture split view. If it makes you dizzy, tap <b>Single view</b> at the bottom of the screen, or turn Split view off in Settings. If you feel dizzy or unwell, take the phone out of the headset and stop. If the two halves don't line up with your lenses, change <b>Eye spacing</b>, <b>Inner edge mask</b> or <b>Vertical offset</b> in Settings.</small>
   </section>
 </main>
 
 <input type="file" id="pick" accept="video/*" hidden>
 <div id="vr" aria-label="VR view">
-  <div class="eye l"><div class="inner"><video class="cam" muted playsinline autoplay></video><div class="env"></div><div class="stage"></div><div class="hud"></div><div class="reticle"></div><div class="cursor"></div><div class="toast"></div></div></div>
-  <div class="eye r"><div class="inner"><video class="cam" muted playsinline autoplay></video><div class="env"></div><div class="stage"></div><div class="hud"></div><div class="reticle"></div><div class="cursor"></div><div class="toast"></div></div></div>
+  <div class="eye l"><div class="inner"><video class="cam" muted playsinline autoplay></video><div class="env"></div><div class="stage"></div><div class="hud"></div><div class="reticle"></div><div class="cursor"></div><div class="toast"></div><div class="sv" data-act="tog:mono">Single view</div></div></div>
+  <div class="eye r"><div class="inner"><video class="cam" muted playsinline autoplay></video><div class="env"></div><div class="stage"></div><div class="hud"></div><div class="reticle"></div><div class="cursor"></div><div class="toast"></div><div class="sv" data-act="tog:mono">Single view</div></div></div>
 </div>
 
 <script>
@@ -231,10 +235,10 @@ const DEG = Math.PI / 180;
 
 /* ---------------- Settings ---------------- */
 // lens: eye spacing (px, IPD); dist: screen distance; ui: window size; vOff: vertical offset (px); mask: inner-edge mask (% of each half kept)
-const DEF = { scr: 1, depth: 4, lens: 14, fov: 70, zoom: 1.0, ui: 1.0, dist: 1.9, vOff: 0, mask: 88, dwell: 1100, blur: true, hand: true, mode: "pass", mono: true };
+const DEF = { scr: 1, depth: 4, lens: 14, fov: 70, zoom: 1.0, ui: 1.0, dist: 1.9, vOff: 0, mask: 88, dwell: 1100, blur: true, hand: true, mode: "pass", mono: false };
 let S = { ...DEF };
-try { Object.assign(S, JSON.parse(localStorage.getItem("glassvr5") || "{}")); } catch (e) {}
-const save = () => { try { localStorage.setItem("glassvr5", JSON.stringify(S)); } catch (e) {} };
+try { Object.assign(S, JSON.parse(localStorage.getItem("glassvr6") || "{}")); } catch (e) {}
+const save = () => { try { localStorage.setItem("glassvr6", JSON.stringify(S)); } catch (e) {} };
 
 /* ---------------- Math ---------------- */
 const qMul = (a, b) => [
@@ -326,7 +330,9 @@ async function startCamera() {
   const t = $("#stCamTxt");
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { t.textContent = "Not available here"; setDot("#stCam", "warn"); return false; }
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } });
+    const size = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { ...size, facingMode: { ideal: "environment" } } }); }
+    catch (e) { if (e.name === "NotAllowedError") throw e; stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: size }); }
     $$(".cam").forEach(v => { v.srcObject = stream; v.play().catch(() => {}); });
     t.textContent = "On"; setDot("#stCam", "ok");
     return true;
@@ -991,7 +997,7 @@ function frame(now) {
     retics[i].style.transform = `translateX(${sh}px)`;
     curs[i].style.transform = `translate(${(sh + PT.dx).toFixed(1)}px,${PT.dy.toFixed(1)}px)`;
     curs[i].classList.toggle("pinch", !!PT.press);
-    cams[i].style.transform = `translate(calc(-50% + ${sh}px),-50%) scale(${S.zoom})`;
+    cams[i].style.transform = `translate(calc(-50% + ${sh}px),-50%) scale(${Math.max(S.zoom, 1.12)})`;
   });
   if (S.mode === "env") {
     const f = fwd(curR), pitch = Math.asin(clamp(f[1], -1, 1));
@@ -1037,6 +1043,7 @@ setInterval(() => tick(false), 250);
 
 /* ---------------- Mode / toast ---------------- */
 function applyMode() {
+  $$(".sv").forEach(e => e.textContent = S.mono ? "Split view" : "Single view");
   vrEl.style.setProperty("--mx", S.mask + "%");
   vrEl.classList.toggle("noblur", !S.blur);
   vrEl.classList.toggle("mono", !!S.mono);
@@ -1078,6 +1085,8 @@ function exitVR() {
   try { wakeLock && wakeLock.release(); } catch (e) {}
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && vrEl.classList.contains("on")) goFull(); });
+// tapping the on-screen view button works directly, since it is not under the gaze point
+vrEl.addEventListener("click", e => { if (e.target.closest && e.target.closest(".sv")) act("tog:mono"); });
 $("#enter").addEventListener("click", () => enterVR());
 $("#preview").addEventListener("click", () => enterVR());
 window.__glassvr = { T, S, PT, H, panels, act, launch, pressStart, pressEnd, hitAt, B }; // for debugging
