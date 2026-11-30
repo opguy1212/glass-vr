@@ -45,7 +45,9 @@ small.note{color:var(--ink2);font-size:13px;line-height:1.5}
 /* ---------- VR view ---------- */
 #vr{position:fixed;inset:0;display:none;background:#000;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
 #vr.on{display:flex}
-.eye{position:relative;flex:1 1 50%;height:100%;overflow:hidden;contain:strict}
+.eye{position:relative;flex:1 1 50%;height:100%;overflow:hidden;contain:strict;
+  -webkit-mask-image:radial-gradient(ellipse var(--mx,39%) 75% at 50% 50%,#000 72%,transparent 100%);
+  mask-image:radial-gradient(ellipse var(--mx,39%) 75% at 50% 50%,#000 72%,transparent 100%)}
 #vr.mono .eye.r{display:none}
 #vr.mono .eye.l{flex-basis:100%}
 .eye + .eye{border-left:2px solid #000}
@@ -194,7 +196,7 @@ small.note{color:var(--ink2);font-size:13px;line-height:1.5}
       <li>Look straight ahead and double-tap the screen to set "forward".</li>
       <li>Hold your hand up in front of you, about an arm's length away, so the camera can see it. A white dot follows your hand.</li>
     </ol>
-    <small class="note"><b>Pinch</b> (thumb to index finger) to tap whatever the dot is on. <b>Pinch and hold</b> on a window's bar, or on empty glass, and move your hand to drag the window. Pinch and drag on a web page to scroll it. When no hand is visible, a ring in the middle of your view selects things you look at for about a second. The headset's trigger button and Bluetooth controllers also work. If the two halves don't line up with your lenses, change <b>Lens spacing</b> in Settings.</small>
+    <small class="note"><b>Pinch</b> (thumb to index finger) to tap whatever the dot is on. <b>Pinch and hold</b> on a window's bar, or on empty glass, and move your hand to drag the window. Pinch and drag on a web page to scroll it. When no hand is visible, a ring in the middle of your view selects things you look at for about a second. The headset's trigger button and Bluetooth controllers also work. If the two halves don't line up with your lenses, change <b>Eye spacing</b>, <b>Lens circle</b> or <b>Vertical offset</b> in Settings.</small>
   </section>
 </main>
 
@@ -212,10 +214,11 @@ const $$ = s => [...document.querySelectorAll(s)];
 const DEG = Math.PI / 180;
 
 /* ---------------- Settings ---------------- */
-const DEF = { scr: 1, depth: 4, lens: 0, fov: 80, zoom: 1.0, ui: 1.0, dwell: 1100, blur: true, hand: true, mode: "pass", mono: false };
+// lens: eye spacing (px, IPD); dist: screen distance; ui: window size; vOff: vertical offset (px); mask: lens circle (% of each half)
+const DEF = { scr: 1, depth: 4, lens: 14, fov: 70, zoom: 1.0, ui: 1.1, dist: 1.5, vOff: 0, mask: 78, dwell: 1100, blur: true, hand: true, mode: "pass", mono: false };
 let S = { ...DEF };
-try { Object.assign(S, JSON.parse(localStorage.getItem("glassvr2") || "{}")); } catch (e) {}
-const save = () => { try { localStorage.setItem("glassvr2", JSON.stringify(S)); } catch (e) {} };
+try { Object.assign(S, JSON.parse(localStorage.getItem("glassvr3") || "{}")); } catch (e) {}
+const save = () => { try { localStorage.setItem("glassvr3", JSON.stringify(S)); } catch (e) {} };
 
 /* ---------------- Math ---------------- */
 const qMul = (a, b) => [
@@ -396,11 +399,15 @@ const RENDER = {
     const tg = (key, label, on) => `<div class="srow"><span class="lab">${label}</span><span class="chip ${on?"on-chip":""}" data-act="tog:${key}">${on?"On":"Off"}</span></div>`;
     return `<div class="ptitle">Settings</div>
       ${tg("hand","Hand control (camera)",S.hand)}
-      ${r("lens","Lens spacing",(S.lens>0?"+":"")+S.lens)}
+      ${r("lens","Eye spacing (IPD)",(S.lens>0?"+":"")+S.lens)}
+      ${r("mask","Lens circle",S.mask+"%")}
+      ${r("dist","Screen distance",S.dist.toFixed(1)+"×")}
+      ${r("vOff","Vertical offset",(S.vOff>0?"+":"")+S.vOff)}
+      ${r("scr","Screen size",Math.round(S.scr*100)+"%")}
+      ${r("ui","Window size",Math.round(S.ui*100)+"%")}
       ${r("depth","Window depth",S.depth)}
       ${r("fov","Field of view",S.fov+"°")}
       ${r("zoom","Camera zoom",S.zoom.toFixed(2)+"×")}
-      ${r("ui","Window size",Math.round(S.ui*100)+"%")}
       ${r("dwell","Look to select",(S.dwell/1000).toFixed(1)+" s")}
       ${tg("blur","Frosted glass (slower)",S.blur)}
       ${tg("mono","Single view (no headset)",S.mono)}
@@ -601,8 +608,8 @@ function act(a) {
   }
   else if (k === "tog") { S[v] = !S[v]; save(); applyMode(); if (v === "hand") setHand(S.hand); refresh("settings"); }
   else if (k === "set") {
-    const st = { lens: [1, -60, 60], depth: [1, -10, 30], fov: [5, 50, 120], zoom: [.05, .6, 2.5], ui: [.1, .5, 2], dwell: [100, 500, 3000] }[v];
-    S[v] = Math.round(clamp(S[v] + (w === "+" ? st[0] : -st[0]), st[1], st[2]) * 100) / 100; save(); applyMode(); refresh("settings");
+    const st = { lens: [1, -60, 60], mask: [2, 50, 100], dist: [.1, .8, 3], vOff: [5, -150, 150], scr: [.1, .5, 2.2], depth: [1, -10, 30], fov: [5, 50, 120], zoom: [.05, .6, 2.5], ui: [.1, .5, 2], dwell: [100, 500, 3000] }[v];
+    S[v] = Math.round(clamp(S[v] + (w === "+" ? st[0] : -st[0]), st[1], st[2]) * 100) / 100; save(); applyMode(); refresh("settings"); if (panels.has("screen")) refresh("screen");
   }
 }
 
@@ -759,7 +766,7 @@ function frame(now) {
 
   const r = eyes[0].getBoundingClientRect();
   const P = (r.height / 2) / Math.tan(S.fov * DEG / 2);
-  const D = P / S.ui;
+  const D = P * S.dist / S.ui;
   geo = { W: r.width, H: r.height, P, shL: S.mono ? 0 : -S.lens };
 
   // hand lost for a moment -> fall back to head gaze
@@ -797,6 +804,10 @@ function frame(now) {
     const sh = S.mono ? 0 : (i === 0 ? -S.lens : S.lens);
     ey.style.perspective = P.toFixed(1) + "px";
     ey.style.perspectiveOrigin = `calc(50% + ${sh}px) 50%`;
+    // the windows sit inside .stage, so perspective must be set on the element that holds them
+    stages[i].style.perspective = P.toFixed(1) + "px";
+    stages[i].style.perspectiveOrigin = `calc(50% + ${sh}px) 50%`;
+    ey.style.transform = `translateY(${S.vOff}px)`;
     retics[i].style.transform = `translateX(${sh}px)`;
     curs[i].style.transform = `translate(${(sh + PT.dx).toFixed(1)}px,${PT.dy.toFixed(1)}px)`;
     curs[i].classList.toggle("pinch", !!PT.press);
@@ -846,6 +857,8 @@ setInterval(() => tick(false), 250);
 
 /* ---------------- Mode / toast ---------------- */
 function applyMode() {
+  // lens circle: each eye only shows the middle of its half, so the inner edge never leaks into the other eye
+  vrEl.style.setProperty("--mx", (S.mono ? 75 : S.mask / 2) + "%");
   vrEl.classList.toggle("noblur", !S.blur);
   vrEl.classList.toggle("mono", !!S.mono);
   vrEl.classList.toggle("dim", S.mode === "dim");
